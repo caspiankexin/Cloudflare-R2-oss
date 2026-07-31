@@ -3,7 +3,9 @@ import { notFound, parseBucketPath } from "@/utils/bucket";
 export async function onRequestGet(context) {
   const [bucket, path] = parseBucketPath(context);
   if (!bucket) return notFound();
-  const url = context.env["PUBURL"] + "/" + context.request.url.split("/raw/")[1]
+  const driveid = new URL(context.request.url).hostname.replace(/\..*/, "");
+  const puburl = context.env[driveid + "_PUBURL"] || context.env["PUBURL"];
+  const url = puburl + "/" + context.request.url.split("/raw/")[1]
 
   var response =await fetch(new Request(url, {
     body: context.request.body,
