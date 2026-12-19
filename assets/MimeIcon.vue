@@ -1,6 +1,12 @@
 <script setup>
-defineProps({
+import { computed } from "vue";
+
+const props = defineProps({
   contentType: {
+    type: String,
+    default: "",
+  },
+  name: {
     type: String,
     default: "",
   },
@@ -10,55 +16,115 @@ defineProps({
   },
   size: {
     type: Number,
-    default: 36,
+    default: 48,
+  },
+  kind: {
+    type: String,
+    default: "file",
   },
 });
+
+const EXT_TYPES = {
+  pdf: "pdf",
+  zip: "zip", rar: "zip", "7z": "zip", gz: "zip", tar: "zip", bz2: "zip",
+  png: "image", jpg: "image", jpeg: "image", gif: "image", webp: "image",
+  svg: "image", bmp: "image", ico: "image", heic: "image", avif: "image",
+  mp4: "video", mov: "video", avi: "video", mkv: "video", webm: "video", m4v: "video",
+  mp3: "audio", wav: "audio", flac: "audio", ogg: "audio", m4a: "audio", aac: "audio",
+  html: "code", htm: "code", xml: "code", js: "code", mjs: "code", css: "code",
+  json: "code", ts: "code", vue: "code", py: "code", sh: "code", yml: "code", yaml: "code",
+  txt: "text", md: "text", log: "text", doc: "text", docx: "text",
+  xls: "text", xlsx: "text", ppt: "text", pptx: "text", csv: "text", rtf: "text",
+};
+
+const ICON_PATHS = {
+  folder:
+    "M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
+  image:
+    "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z",
+  video:
+    "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z",
+  audio:
+    "M12 3v9.28a4.39 4.39 0 0 0-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.2-1.75 4.45-4H15V6h4V3h-7z",
+  pdf:
+    "M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm-3-3h1v2h-1v-2zm-3.5 0h1v1h-1v-1zM3 6H1v13c0 1.1.9 2 2 2h13v-2H3V6z",
+  zip:
+    "M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z",
+  code:
+    "M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z",
+  text:
+    "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
+  file:
+    "M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z",
+};
+
+function extName() {
+  const lower = props.name.toLowerCase();
+  const dot = lower.lastIndexOf(".");
+  return dot >= 0 ? lower.slice(dot + 1) : "";
+}
+
+const type = computed(() => {
+  if (props.kind === "folder") return "folder";
+  const ct = props.contentType || "";
+  if (ct === "application/pdf") return "pdf";
+  if (ct.startsWith("image/")) return "image";
+  if (ct.startsWith("video/")) return "video";
+  if (ct.startsWith("audio/")) return "audio";
+  if (
+    [
+      "application/zip",
+      "application/x-zip-compressed",
+      "application/gzip",
+      "application/vnd.rar",
+      "application/x-7z-compressed",
+      "application/x-tar",
+    ].includes(ct)
+  )
+    return "zip";
+  if (
+    ct === "text/html" ||
+    ct.startsWith("application/json") ||
+    ct.startsWith("application/javascript") ||
+    ct.startsWith("text/javascript")
+  ) {
+    return EXT_TYPES[extName()] === "code" ? "code" : ct === "text/html" ? "code" : "text";
+  }
+  const byExt = EXT_TYPES[extName()];
+  if (byExt) return byExt;
+  if (ct.startsWith("text/")) return "text";
+  return "file";
+});
+
+const path = computed(() => ICON_PATHS[type.value] || ICON_PATHS.file);
+const glyphSize = computed(() => Math.round(props.size * 0.55));
 </script>
 
 <template>
-  <div class="file-icon">
+  <div
+    class="mime-badge"
+    :class="'t-' + type"
+    :style="{ width: size + 'px', height: size + 'px' }"
+  >
     <img
       v-if="thumbnail"
       :src="thumbnail"
       :width="size"
       :height="size"
-      alt="Image"
+      alt=""
       loading="lazy"
+      style="width: 100%; height: 100%; object-fit: cover"
     />
     <svg
       v-else
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 384 512"
-      :width="size"
-      :height="size"
+      viewBox="0 0 24 24"
+      :width="glyphSize"
+      :height="glyphSize"
+      fill="currentColor"
+      aria-hidden="true"
     >
-      <!--! Font Awesome Pro 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. -->
-      <path
-        v-if="
-          [
-            'application/gzip',
-            'application/vnd.rar',
-            'application/zip',
-          ].includes(contentType)
-        "
-        d="M365.3 93.38l-74.63-74.64C278.6 6.742 262.3 0 245.4 0L64-.0001c-35.35 0-64 28.65-64 64l.0065 384c0 35.34 28.65 64 64 64H320c35.2 0 64-28.8 64-64V138.6C384 121.7 377.3 105.4 365.3 93.38zM336 448c0 8.836-7.164 16-16 16H64.02c-8.838 0-16-7.164-16-16L48 64.13c0-8.836 7.164-16 16-16h48V64h64V48.13h48.01L224 128c0 17.67 14.33 32 32 32h79.1V448zM176 96h-64v32h64V96zM176 160h-64v32h64V160zM176 224h-64l-30.56 116.5C73.51 379.5 103.7 416 144.3 416c40.26 0 70.45-36.3 62.68-75.15L176 224zM160 368H128c-8.836 0-16-7.164-16-16s7.164-16 16-16h32c8.836 0 16 7.164 16 16S168.8 368 160 368z"
-      />
-      <path
-        v-else-if="contentType === 'application/pdf'"
-        d="M320 464C328.8 464 336 456.8 336 448V416H384V448C384 483.3 355.3 512 320 512H64C28.65 512 0 483.3 0 448V416H48V448C48 456.8 55.16 464 64 464H320zM256 160C238.3 160 224 145.7 224 128V48H64C55.16 48 48 55.16 48 64V192H0V64C0 28.65 28.65 0 64 0H229.5C246.5 0 262.7 6.743 274.7 18.75L365.3 109.3C377.3 121.3 384 137.5 384 154.5V192H336V160H256zM88 224C118.9 224 144 249.1 144 280C144 310.9 118.9 336 88 336H80V368C80 376.8 72.84 384 64 384C55.16 384 48 376.8 48 368V240C48 231.2 55.16 224 64 224H88zM112 280C112 266.7 101.3 256 88 256H80V304H88C101.3 304 112 293.3 112 280zM160 240C160 231.2 167.2 224 176 224H200C226.5 224 248 245.5 248 272V336C248 362.5 226.5 384 200 384H176C167.2 384 160 376.8 160 368V240zM192 352H200C208.8 352 216 344.8 216 336V272C216 263.2 208.8 256 200 256H192V352zM336 224C344.8 224 352 231.2 352 240C352 248.8 344.8 256 336 256H304V288H336C344.8 288 352 295.2 352 304C352 312.8 344.8 320 336 320H304V368C304 376.8 296.8 384 288 384C279.2 384 272 376.8 272 368V240C272 231.2 279.2 224 288 224H336z"
-      />
-      <path
-        v-else-if="contentType.startsWith('video/')"
-        d="M365.3 93.38l-74.63-74.64C278.6 6.742 262.3 0 245.4 0H64C28.65 0 0 28.65 0 64l.0065 384c0 35.34 28.65 64 64 64H320c35.2 0 64-28.8 64-64V138.6C384 121.7 377.3 105.4 365.3 93.38zM336 448c0 8.836-7.164 16-16 16H64.02c-8.838 0-16-7.164-16-16L48 64.13c0-8.836 7.164-16 16-16h160L224 128c0 17.67 14.33 32 32 32h79.1V448zM240 288c0-17.67-14.33-32-32-32h-96c-17.67 0-32 14.33-32 32v96c0 17.67 14.33 32 32 32h96c17.67 0 32-14.33 32-32v-16.52l43.84 30.2C292.3 403.5 304 397.6 304 387.4V284.6c0-10.16-11.64-16.16-20.16-10.32L240 304.5V288z"
-      />
-      <path
-        v-else-if="contentType.startsWith('audio/')"
-        d="M365.3 93.38l-74.63-74.64C278.6 6.742 262.3 0 245.4 0L64-.0001c-35.35 0-64 28.65-64 64l.0065 384c0 35.34 28.65 64 64 64H320c35.2 0 64-28.8 64-64V138.6C384 121.7 377.3 105.4 365.3 93.38zM336 448c0 8.836-7.164 16-16 16H64.02c-8.838 0-16-7.164-16-16L48 64.13c0-8.836 7.164-16 16-16h160L224 128c0 17.67 14.33 32 32 32h79.1V448zM171.5 259.5L136 296H92C85.38 296 80 301.4 80 308v56C80 370.7 85.38 376 92 376H136l35.5 36.5C179.1 420 192 414.8 192 404v-136C192 257.3 179.1 251.9 171.5 259.5zM235.1 260.7c-6.25 6.25-6.25 16.38 0 22.62C235.3 283.5 256 305.1 256 336c0 30.94-20.77 52.53-20.91 52.69c-6.25 6.25-6.25 16.38 0 22.62C238.2 414.4 242.3 416 246.4 416s8.188-1.562 11.31-4.688C258.1 410.1 288 380.5 288 336s-29.05-74.06-30.28-75.31C251.5 254.4 241.3 254.4 235.1 260.7z"
-      />
-      <path
-        v-else
-        d="M0 64C0 28.65 28.65 0 64 0H229.5C246.5 0 262.7 6.743 274.7 18.75L365.3 109.3C377.3 121.3 384 137.5 384 154.5V448C384 483.3 355.3 512 320 512H64C28.65 512 0 483.3 0 448V64zM336 448V160H256C238.3 160 224 145.7 224 128V48H64C55.16 48 48 55.16 48 64V448C48 456.8 55.16 464 64 464H320C328.8 464 336 456.8 336 448z"
-      />
+      <path :d="path" />
     </svg>
   </div>
 </template>
